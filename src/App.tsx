@@ -1,11 +1,13 @@
-import { useEffect, useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { AmbientNoiseGrid } from "./components/AmbientNoiseGrid";
+import { VaultLoader } from "./components/VaultLoader";
 import { usePitchDeck } from "./hooks/usePitchDeck";
 import { urlFor } from "./lib/sanity";
 import type {
   BioSectionData,
   BudgetSectionData,
   ConceptSectionData,
+  ContactItem,
   CoverSectionData,
   DeckSection,
   JourneySectionData,
@@ -32,11 +34,128 @@ const DEFAULT_LABELS: Record<DeckSection["_type"], string> = {
   bioSection: "Bio",
 };
 
+/* ---------- color & contact helpers ---------- */
+
+function normalizeHex(input?: string, fallback = "#060709"): string {
+  if (!input) return fallback;
+  const trimmed = input.trim();
+  const match = trimmed.match(/^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/);
+  if (!match) return fallback;
+  const hex = match[1];
+  if (hex.length === 3) {
+    return (
+      "#" +
+      hex
+        .split("")
+        .map((c) => c + c)
+        .join("")
+        .toLowerCase()
+    );
+  }
+  return `#${hex.toLowerCase()}`;
+}
+
+function hexToRgb(hex: string): [number, number, number] {
+  const clean = normalizeHex(hex).slice(1);
+  return [
+    parseInt(clean.slice(0, 2), 16),
+    parseInt(clean.slice(2, 4), 16),
+    parseInt(clean.slice(4, 6), 16),
+  ];
+}
+
+function liftHex(hex: string, amount: number): string {
+  const [r, g, b] = hexToRgb(hex);
+  const mix = (c: number) => Math.min(255, Math.round(c + (255 - c) * amount));
+  return `#${[mix(r), mix(g), mix(b)].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+}
+
+function hexToRgba(hex: string, alpha: number): string {
+  const [r, g, b] = hexToRgb(hex);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+function resolveContactAction(item: ContactItem): {
+  mode: "copy" | "link";
+  href?: string;
+} {
+  const label = (item.label || "").trim().toLowerCase();
+  const raw = (item.value || "").trim();
+
+  const isEmail =
+    label.includes("email") ||
+    label.includes("mail") ||
+    (!raw.startsWith("@") && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw));
+
+  const isPhone =
+    label.includes("phone") ||
+    label.includes("tel") ||
+    label.includes("mobile") ||
+    label.includes("whatsapp") ||
+    (/^\+?[\d\s().-]{7,}$/.test(raw) && !raw.includes("."));
+
+  if (isEmail || isPhone) {
+    return { mode: "copy" };
+  }
+
+  if (item.url) {
+    const u = item.url.trim();
+    return {
+      mode: "link",
+      href: /^https?:\/\//i.test(u) ? u : `https://${u}`,
+    };
+  }
+
+  if (/^https?:\/\//i.test(raw)) {
+    return { mode: "link", href: raw };
+  }
+
+  if (raw.startsWith("@")) {
+    const handle = raw.slice(1);
+    if (label.includes("insta")) return { mode: "link", href: `https://instagram.com/${handle}` };
+    if (label.includes("twitter") || label === "x")
+      return { mode: "link", href: `https://x.com/${handle}` };
+    if (label.includes("vimeo")) return { mode: "link", href: `https://vimeo.com/${handle}` };
+    if (label.includes("tiktok")) return { mode: "link", href: `https://tiktok.com/@${handle}` };
+    if (label.includes("youtube")) return { mode: "link", href: `https://youtube.com/@${handle}` };
+    if (label.includes("github")) return { mode: "link", href: `https://github.com/${handle}` };
+    if (label.includes("linkedin"))
+      return { mode: "link", href: `https://linkedin.com/in/${handle}` };
+    return { mode: "link", href: `https://instagram.com/${handle}` };
+  }
+
+  return { mode: "link", href: `https://${raw}` };
+}
+
+async function copyTextToClipboard(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // fallback below
+  }
+  try {
+    const el = document.createElement("textarea");
+    el.value = text;
+    el.style.position = "fixed";
+    el.style.opacity = "0";
+    document.body.appendChild(el);
+    el.select();
+    document.execCommand("copy");
+    document.body.removeChild(el);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /* ---------- primitives ---------- */
 
 function Mono({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <span className={`font-mono text-[16px] tracking-[0.14em] uppercase ${className}`}>
+    <span className={`font-mono text-[15px] tracking-[0.14em] uppercase ${className}`}>
       {children}
     </span>
   );
@@ -81,7 +200,7 @@ function Slide({
     <section id={slideId(n)} className="slide-wrap">
       <div className="slide flex flex-col">
         {n > 1 && !noLabel && (
-          <Mono className="absolute left-[72px] top-[16px] z-10 text-[22px] text-accent">
+          <Mono className="absolute left-[72px] top-[30px] z-10 text-[20px] text-accent">
             {pad(n)} // {label}
           </Mono>
         )}
@@ -90,7 +209,7 @@ function Slide({
           <div className="no-print absolute inset-x-[72px] bottom-0 h-px bg-line" />
         )}
         {footer && (
-          <footer className="flex h-[64px] shrink-0 items-center justify-between px-[72px]">
+          <footer className="flex h-[60px] shrink-0 items-center justify-between px-[72px]">
             <Mono className="text-white/35">{footerLeft}</Mono>
             <Mono className="text-white/35">{footerRight}</Mono>
           </footer>
@@ -132,16 +251,16 @@ function Media({
 
 function Tag({ children }: { children: ReactNode }) {
   return (
-    <div className="mb-6 flex items-center gap-4">
+    <div className="mb-5 flex items-center gap-4">
       <span className="h-px w-10 bg-accent" />
       <Mono className="text-white/55">{children}</Mono>
     </div>
   );
 }
 
-function H({ children, size = 84 }: { children: ReactNode; size?: number }) {
+function H({ children, size = 76 }: { children: ReactNode; size?: number }) {
   return (
-    <h2 className="font-light leading-[1.02] tracking-[-0.03em]" style={{ fontSize: size }}>
+    <h2 className="font-light leading-[1.03] tracking-[-0.03em]" style={{ fontSize: size }}>
       {children}
     </h2>
   );
@@ -167,10 +286,10 @@ function Table({ rows, head }: { rows: string[][]; head?: string[] }) {
             {r.map((c, j) => (
               <td
                 key={j}
-                className={`py-[18px] pr-6 align-top ${
+                className={`py-[15px] pr-6 align-top ${
                   j === 0
-                    ? "font-mono text-[16px] uppercase tracking-[0.14em] text-accent"
-                    : "text-[24px] text-white/85"
+                    ? "font-mono text-[15px] uppercase tracking-[0.14em] text-accent"
+                    : "text-[22px] text-white/85"
                 }`}
               >
                 {c}
@@ -183,7 +302,7 @@ function Table({ rows, head }: { rows: string[][]; head?: string[] }) {
   );
 }
 
-function QR({ size = 150, src }: { size?: number; src?: string }) {
+function QR({ size = 144, src, bgColor = "#060709" }: { size?: number; src?: string; bgColor?: string }) {
   if (src) {
     return (
       <div className="bg-paper p-3">
@@ -212,7 +331,7 @@ function QR({ size = 150, src }: { size?: number; src?: string }) {
     }
   return (
     <div className="bg-paper p-3">
-      <svg width={size} height={size} viewBox={`0 0 ${N} ${N}`} fill="#0B0C0E" shapeRendering="crispEdges">
+      <svg width={size} height={size} viewBox={`0 0 ${N} ${N}`} fill={bgColor} shapeRendering="crispEdges">
         {cells}
       </svg>
     </div>
@@ -221,7 +340,7 @@ function QR({ size = 150, src }: { size?: number; src?: string }) {
 
 /* ---------- slides ---------- */
 
-function Cover({ data }: { data: CoverSectionData }) {
+function Cover({ data, bgColor }: { data: CoverSectionData; bgColor: string }) {
   return (
     <>
       <Media
@@ -231,7 +350,12 @@ function Cover({ data }: { data: CoverSectionData }) {
         interactive={false}
         className="absolute inset-0 border-0"
       />
-      <div className="absolute inset-0 bg-gradient-to-t from-[#0B0C0E] via-[#0B0C0E]/60 to-transparent" />
+      <div
+        className="absolute inset-0"
+        style={{
+          background: `linear-gradient(to top, ${bgColor} 0%, ${hexToRgba(bgColor, 0.65)} 50%, transparent 100%)`,
+        }}
+      />
       <div className="absolute inset-x-[72px] top-[40px] flex items-center justify-between">
         <Mono className="text-white/70">{data.artistName}</Mono>
         <Mono className="text-white/70">{data.proposalTag}</Mono>
@@ -244,8 +368,8 @@ function Cover({ data }: { data: CoverSectionData }) {
             </span>
           ))}
         </div>
-        <h1 className="text-[220px] font-light leading-[0.9] tracking-[-0.05em]">{data.title}</h1>
-        <p className="mt-10 max-w-[1000px] text-[34px] font-light leading-snug text-white/85">
+        <h1 className="text-[210px] font-light leading-[0.9] tracking-[-0.05em]">{data.title}</h1>
+        <p className="mt-9 max-w-[980px] text-[32px] font-light leading-snug text-white/85">
           {data.logline}
         </p>
       </div>
@@ -259,11 +383,11 @@ function Cover({ data }: { data: CoverSectionData }) {
 
 function Summary({ data }: { data: SummarySectionData }) {
   return (
-    <div className="grid h-full grid-cols-12 gap-0 px-[72px] py-[56px]">
+    <div className="grid h-full grid-cols-12 gap-0 px-[72px] pb-[56px] pt-[96px]">
       <div className="col-span-5 flex flex-col pr-[64px]">
         <Tag>{data.overviewTag}</Tag>
-        <H size={72}>{data.headline}</H>
-        <p className="mt-10 text-[25px] font-light leading-[1.5] text-white/75">
+        <H size={64}>{data.headline}</H>
+        <p className="mt-8 text-[23px] font-light leading-[1.52] text-white/75">
           {data.overviewBody}
         </p>
       </div>
@@ -273,12 +397,12 @@ function Summary({ data }: { data: SummarySectionData }) {
           {data.specs?.map((s, i) => (
             <div
               key={`${s.label}-${i}`}
-              className="tactile flex flex-col justify-between border-b border-r border-line p-8"
+              className="tactile flex flex-col justify-between border-b border-r border-line p-7"
             >
               <Mono className="text-white/45">
                 {pad(i + 1)} · {s.label}
               </Mono>
-              <div className="text-[44px] font-light leading-tight tracking-[-0.02em]">{s.value}</div>
+              <div className="text-[38px] font-light leading-tight tracking-[-0.02em]">{s.value}</div>
             </div>
           ))}
         </div>
@@ -289,10 +413,10 @@ function Summary({ data }: { data: SummarySectionData }) {
 
 function Concept({ data }: { data: ConceptSectionData }) {
   return (
-    <div className="grid h-full grid-cols-12 px-[72px] py-[56px]">
+    <div className="grid h-full grid-cols-12 px-[72px] pb-[56px] pt-[96px]">
       <div className="col-span-6 flex flex-col justify-between pr-[72px]">
         <div>
-          <H size={84}>{data.headline}</H>
+          <H size={76}>{data.headline}</H>
         </div>
         <div className="border-t border-line pt-6">
           <Mono className="text-white/50">{data.statementAttribution}</Mono>
@@ -304,7 +428,7 @@ function Concept({ data }: { data: ConceptSectionData }) {
           {data.statementParagraphs?.map((p, i) => (
             <p
               key={i}
-              className={`${i > 0 ? "mt-6" : ""} text-[23px] font-light leading-[1.55] text-white/75`}
+              className={`${i > 0 ? "mt-6" : ""} text-[21px] font-light leading-[1.55] text-white/75`}
             >
               {p}
             </p>
@@ -313,11 +437,11 @@ function Concept({ data }: { data: ConceptSectionData }) {
         <div>
           <Tag>{data.frameworkTag}</Tag>
           {data.frameworkItems?.map((item, i) => (
-            <div key={`${item.code}-${i}`} className="tactile border-t border-line px-3 py-5">
+            <div key={`${item.code}-${i}`} className="tactile border-t border-line px-3 py-4">
               <Mono className="text-accent">
                 {item.code} // {item.title}
               </Mono>
-              <p className="mt-2 text-[22px] font-light text-white/80">{item.description}</p>
+              <p className="mt-2 text-[20px] font-light text-white/80">{item.description}</p>
             </div>
           ))}
         </div>
@@ -326,13 +450,13 @@ function Concept({ data }: { data: ConceptSectionData }) {
   );
 }
 
-function Journey({ data }: { data: JourneySectionData }) {
+function Journey({ data, bgColor }: { data: JourneySectionData; bgColor: string }) {
   return (
-    <div className="flex h-full flex-col px-[72px] py-[56px]">
-      <div className="mb-10 flex items-end justify-between">
+    <div className="flex h-full flex-col px-[72px] pb-[56px] pt-[96px]">
+      <div className="mb-8 flex items-end justify-between">
         <div>
           <Tag>{data.tag}</Tag>
-          <H size={72}>{data.headline}</H>
+          <H size={64}>{data.headline}</H>
         </div>
         <Mono className="text-white/45">{data.dwellNote}</Mono>
       </div>
@@ -340,10 +464,10 @@ function Journey({ data }: { data: JourneySectionData }) {
         {data.steps?.map((step, i) => (
           <div
             key={`${step.title}-${i}`}
-            className="tactile relative flex flex-col border-b border-r border-line p-8"
+            className="tactile relative flex flex-col border-b border-r border-line p-7"
           >
             <div className="flex items-center justify-between">
-              <span className="font-mono text-[72px] font-light leading-none text-accent">
+              <span className="font-mono text-[64px] font-light leading-none text-accent">
                 {pad(i + 1)}
               </span>
               <Mono className="text-white/45">T+{step.timestamp}</Mono>
@@ -353,14 +477,17 @@ function Journey({ data }: { data: JourneySectionData }) {
               spec="800 × 600 · 4:3"
               src={urlFor(step.image, 1200)}
               interactive={false}
-              className="my-8 h-[250px] w-full"
+              className="my-6 h-[220px] w-full"
             />
-            <div className="text-[36px] font-light tracking-[-0.02em]">{step.title}</div>
-            <p className="mt-3 text-[21px] font-light leading-[1.5] text-white/70">
+            <div className="text-[32px] font-light tracking-[-0.02em]">{step.title}</div>
+            <p className="mt-2.5 text-[19px] font-light leading-[1.5] text-white/70">
               {step.description}
             </p>
             {i < data.steps.length - 1 && (
-              <span className="absolute -right-[14px] top-[56px] z-10 bg-[#0B0C0E] px-0.5 font-mono text-[22px] text-accent">
+              <span
+                className="absolute -right-[14px] top-[52px] z-10 px-0.5 font-mono text-[22px] text-accent"
+                style={{ backgroundColor: bgColor }}
+              >
                 →
               </span>
             )}
@@ -371,10 +498,10 @@ function Journey({ data }: { data: JourneySectionData }) {
   );
 }
 
-function Previs({ data }: { data: PrevisSectionData }) {
+function Previs({ data, bgColor }: { data: PrevisSectionData; bgColor: string }) {
   const displayUrl = (data.videoUrl || "").replace(/^https?:\/\//, "");
   return (
-    <div className="grid h-full grid-cols-12 grid-rows-6 gap-5 px-[72px] py-[48px]">
+    <div className="grid h-full grid-cols-12 grid-rows-6 gap-5 px-[72px] pb-[52px] pt-[92px]">
       <Media
         label="MEDIA SLOT 03.1 — HERO RENDER"
         spec="2880 × 1620 · Wide room view"
@@ -393,27 +520,27 @@ function Previs({ data }: { data: PrevisSectionData }) {
         src={urlFor(data.materialDetail, 1600)}
         className="col-span-5 row-span-2"
       />
-      <div className="tactile col-span-5 row-span-2 flex items-center justify-between gap-6 border border-accent/50 bg-accent/[0.06] p-7">
+      <div className="tactile col-span-5 row-span-2 flex items-center justify-between gap-6 border border-accent/50 bg-accent/[0.06] p-6">
         <div className="min-w-0">
           <Mono className="text-accent">{data.videoTag}</Mono>
-          <div className="mt-3 text-[32px] font-light leading-tight">{data.videoTitle}</div>
+          <div className="mt-2.5 text-[29px] font-light leading-tight">{data.videoTitle}</div>
           {data.videoUrl && (
             <a
               href={data.videoUrl}
               target="_blank"
               rel="noreferrer"
-              className="mt-3 block truncate font-mono text-[18px] text-accent underline underline-offset-4"
+              className="mt-2.5 block truncate font-mono text-[17px] text-accent underline underline-offset-4"
             >
               {displayUrl}
             </a>
           )}
           {data.videoPassword && (
-            <Mono className="mt-2 block text-[12px] text-white/40">{data.videoPassword}</Mono>
+            <Mono className="mt-1.5 block text-[12px] text-white/40">{data.videoPassword}</Mono>
           )}
         </div>
         <div className="shrink-0 text-center">
-          <QR size={150} src={urlFor(data.qrImage, 400)} />
-          <Mono className="mt-2 block text-[12px] text-white/50">
+          <QR size={140} src={urlFor(data.qrImage, 400)} bgColor={bgColor} />
+          <Mono className="mt-1.5 block text-[11px] text-white/50">
             {data.qrImage ? "Scan QR" : "Scan · placeholder QR"}
           </Mono>
         </div>
@@ -424,7 +551,7 @@ function Previs({ data }: { data: PrevisSectionData }) {
 
 function PrevisDetail({ data }: { data: PrevisDetailSectionData }) {
   return (
-    <div className="grid h-full grid-cols-12 grid-rows-2 gap-5 px-[72px] pb-[56px] pt-[64px]">
+    <div className="grid h-full grid-cols-12 grid-rows-2 gap-5 px-[72px] pb-[56px] pt-[76px]">
       <Media
         label="MEDIA SLOT 03.4 — INSTALLATION OVERVIEW"
         spec="2880 × 1620 · Elevated room view"
@@ -444,7 +571,7 @@ function PrevisDetail({ data }: { data: PrevisDetailSectionData }) {
   );
 }
 
-function FloorPlanSvg() {
+function FloorPlanSvg({ bgColor }: { bgColor: string }) {
   return (
     <svg viewBox="0 0 800 520" className="absolute inset-0 h-full w-full" fill="none">
       <g stroke="rgba(255,255,255,0.08)">
@@ -469,7 +596,7 @@ function FloorPlanSvg() {
       ].map(([x, y], i) => (
         <circle key={i} cx={x} cy={y} r="9" fill="#B8A9E8" />
       ))}
-      <path d="M100 440v-20" stroke="#0B0C0E" strokeWidth="6" />
+      <path d="M100 440v-20" stroke={bgColor} strokeWidth="6" />
       <path
         d="M100 500H660M100 490v20M660 490v20M700 80V440M690 80h20M690 440h20"
         stroke="rgba(255,255,255,0.5)"
@@ -502,17 +629,17 @@ function FloorPlanSvg() {
   );
 }
 
-function Spatial({ data }: { data: SpatialSectionData }) {
+function Spatial({ data, bgColor }: { data: SpatialSectionData; bgColor: string }) {
   const floorPlanUrl = urlFor(data.floorPlanImage, 2000);
   return (
-    <div className="grid h-full grid-cols-12 gap-0 px-[72px] py-[48px]">
+    <div className="grid h-full grid-cols-12 gap-0 px-[72px] pb-[52px] pt-[92px]">
       <div className="col-span-8 flex flex-col gap-5 pr-10">
         <div className="slot tactile relative flex-[1.6] overflow-hidden border border-line">
           {floorPlanUrl ? (
             <img src={floorPlanUrl} alt="Floor plan" className="absolute inset-0 h-full w-full object-contain" />
           ) : (
             <>
-              <FloorPlanSvg />
+              <FloorPlanSvg bgColor={bgColor} />
               <div className="absolute left-5 top-5 flex flex-col gap-1">
                 <Mono className="text-accent">DIAGRAM SLOT 04.1 — TOP-DOWN FLOOR PLAN</Mono>
                 <Mono className="text-[13px] text-white/45">Scale 1:50 · SVG / PNG · replace artwork</Mono>
@@ -530,7 +657,7 @@ function Spatial({ data }: { data: SpatialSectionData }) {
       <aside className="col-span-4 flex flex-col border-l border-line pl-10">
         <Tag>{data.requirementsTag}</Tag>
         <Table rows={data.requirements?.map((r) => [r.label, r.value]) || []} />
-        <p className="mt-auto text-[18px] font-light leading-snug text-white/55">{data.footnote}</p>
+        <p className="mt-auto text-[17px] font-light leading-snug text-white/55">{data.footnote}</p>
       </aside>
     </div>
   );
@@ -542,7 +669,7 @@ function FlowNode({ title, sub, accent }: { title: string; sub: string; accent?:
       className={`tactile flex-1 border p-5 ${accent ? "border-accent bg-accent/[0.07]" : "border-white/25"}`}
     >
       <Mono className={accent ? "text-accent" : "text-white/50"}>{title}</Mono>
-      <div className="mt-2 text-[20px] font-light text-white/85">{sub}</div>
+      <div className="mt-2 text-[19px] font-light text-white/85">{sub}</div>
     </div>
   );
 }
@@ -552,7 +679,7 @@ const Arrow = () => <span className="px-2 font-mono text-[22px] text-accent">→
 function Technical({ data }: { data: TechnicalSectionData }) {
   const signalUrl = urlFor(data.signalFlowImage, 1600);
   return (
-    <div className="grid h-full grid-cols-12 px-[72px] py-[48px]">
+    <div className="grid h-full grid-cols-12 px-[72px] pb-[52px] pt-[92px]">
       <div className="col-span-7 pr-12">
         <Tag>{data.hardwareTag}</Tag>
         <Table
@@ -595,12 +722,12 @@ function Budget({ data }: { data: BudgetSectionData }) {
   const fmt = (n: number) => `${data.currencySymbol || "€"} ${n.toLocaleString("en-US")}`;
 
   return (
-    <div className="grid h-full grid-cols-12 px-[72px] py-[56px]">
+    <div className="grid h-full grid-cols-12 px-[72px] pb-[56px] pt-[96px]">
       <div className="col-span-4 flex flex-col justify-between pr-12">
         <div>
           <Tag>{data.tag}</Tag>
-          <H size={72}>{data.headline}</H>
-          <p className="mt-8 text-[23px] font-light leading-relaxed text-white/70">
+          <H size={64}>{data.headline}</H>
+          <p className="mt-7 text-[21px] font-light leading-relaxed text-white/70">
             {data.description}
           </p>
         </div>
@@ -623,23 +750,23 @@ function Budget({ data }: { data: BudgetSectionData }) {
           <tbody>
             {data.items?.map((row, i) => (
               <tr key={`${row.item}-${i}`} className="border-b border-line transition-colors hover:bg-white/[0.02]">
-                <td className="py-6 text-[30px] font-light">{row.item}</td>
-                <td className="py-6 text-[21px] font-light text-white/55">{row.scope}</td>
-                <td className="py-6 text-right font-mono text-[26px]">{fmt(row.amount)}</td>
-                <td className="py-6 text-right font-mono text-[20px] text-white/50">
+                <td className="py-5 text-[28px] font-light">{row.item}</td>
+                <td className="py-5 text-[20px] font-light text-white/55">{row.scope}</td>
+                <td className="py-5 text-right font-mono text-[24px]">{fmt(row.amount)}</td>
+                <td className="py-5 text-right font-mono text-[19px] text-white/50">
                   {total > 0 ? Math.round((row.amount / total) * 100) : 0}%
                 </td>
               </tr>
             ))}
             <tr className="border-t border-accent">
               <td
-                className="pt-8 font-mono text-[18px] uppercase tracking-[0.14em] text-accent"
+                className="pt-7 font-mono text-[17px] uppercase tracking-[0.14em] text-accent"
                 colSpan={2}
               >
                 Total
               </td>
-              <td className="pt-8 text-right font-mono text-[44px] text-accent">{fmt(total)}</td>
-              <td className="pt-8 text-right font-mono text-[20px] text-white/50">100%</td>
+              <td className="pt-7 text-right font-mono text-[40px] text-accent">{fmt(total)}</td>
+              <td className="pt-7 text-right font-mono text-[19px] text-white/50">100%</td>
             </tr>
           </tbody>
         </table>
@@ -649,26 +776,38 @@ function Budget({ data }: { data: BudgetSectionData }) {
 }
 
 function Bio({ data }: { data: BioSectionData }) {
+  const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
+
+  const handleCopy = async (value: string, index: number) => {
+    const ok = await copyTextToClipboard(value);
+    if (ok) {
+      setCopiedIndex(index);
+      window.setTimeout(() => {
+        setCopiedIndex((prev) => (prev === index ? null : prev));
+      }, 2000);
+    }
+  };
+
   return (
-    <div className="grid h-full grid-cols-12 px-[72px] py-[48px]">
+    <div className="grid h-full grid-cols-12 px-[72px] pb-[44px] pt-[92px]">
       <div className="col-span-4 flex flex-col pr-10">
         <Tag>{data.bioTag}</Tag>
         <Media
           label="MEDIA SLOT 06 — PORTRAIT"
           spec="800 × 800 · 1:1"
           src={urlFor(data.portrait, 800)}
-          className="mb-8 h-[260px] w-[260px]"
+          className="mb-6 h-[220px] w-[220px]"
         />
-        <div className="text-[44px] font-light leading-none tracking-[-0.02em]">
+        <div className="text-[40px] font-light leading-none tracking-[-0.02em]">
           {data.artistName}
         </div>
-        <p className="mt-5 text-[22px] font-light leading-[1.5] text-white/70">{data.bioText}</p>
+        <p className="mt-4 text-[20px] font-light leading-[1.52] text-white/70">{data.bioText}</p>
       </div>
       <div className="col-span-5 flex flex-col border-l border-line px-10">
         <Tag>{data.worksTag}</Tag>
-        <div className="flex flex-1 flex-col gap-5">
+        <div className="flex flex-1 flex-col gap-4">
           {data.pastWorks?.map((work, i) => (
-            <div key={`${work.title}-${i}`} className="tactile flex flex-1 gap-6 border border-line p-4">
+            <div key={`${work.title}-${i}`} className="tactile flex flex-1 gap-5 border border-line p-3.5">
               <Media
                 label={`SLOT 07.${i + 1}`}
                 spec="640 × 400"
@@ -677,8 +816,8 @@ function Bio({ data }: { data: BioSectionData }) {
                 className="aspect-[8/5] h-full"
               />
               <div className="flex flex-col justify-center">
-                <div className="text-[32px] font-light">{work.title}</div>
-                <Mono className="mt-2 text-white/55">{work.venue}</Mono>
+                <div className="text-[28px] font-light">{work.title}</div>
+                <Mono className="mt-1.5 text-white/55">{work.venue}</Mono>
                 <Mono className="mt-1 text-accent">{work.year}</Mono>
               </div>
             </div>
@@ -688,14 +827,61 @@ function Bio({ data }: { data: BioSectionData }) {
       <div className="col-span-3 flex flex-col border-l border-line pl-10">
         <Tag>{data.contactTag}</Tag>
         <div className="flex flex-col">
-          {data.contacts?.map((c, i) => (
-            <div key={`${c.label}-${i}`} className="tactile border-t border-line px-2 py-4">
-              <Mono className="text-white/45">{c.label}</Mono>
-              <div className="mt-1 text-[22px] font-light text-white/90">{c.value}</div>
-            </div>
-          ))}
+          {data.contacts?.map((c, i) => {
+            const action = resolveContactAction(c);
+            const isCopied = copiedIndex === i;
+
+            if (action.mode === "copy") {
+              return (
+                <button
+                  key={`${c.label}-${i}`}
+                  type="button"
+                  onClick={() => handleCopy(c.value, i)}
+                  title={`Click to copy ${c.label}`}
+                  className="tactile group cursor-pointer border-t border-line px-3 py-3.5 text-left"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <Mono className="text-white/45">{c.label}</Mono>
+                    <Mono
+                      className={`text-[11px] transition-opacity ${
+                        isCopied
+                          ? "text-accent opacity-100"
+                          : "text-accent opacity-0 group-hover:opacity-100"
+                      }`}
+                    >
+                      {isCopied ? "Copied ✓" : "Copy"}
+                    </Mono>
+                  </div>
+                  <div className="mt-1 truncate text-[20px] font-light text-white/90 group-hover:text-white">
+                    {c.value}
+                  </div>
+                </button>
+              );
+            }
+
+            return (
+              <a
+                key={`${c.label}-${i}`}
+                href={action.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={`Open ${c.label}`}
+                className="tactile group block cursor-pointer border-t border-line px-3 py-3.5 text-left"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <Mono className="text-white/45">{c.label}</Mono>
+                  <Mono className="text-[12px] text-accent opacity-0 transition-opacity group-hover:opacity-100">
+                    ↗
+                  </Mono>
+                </div>
+                <div className="mt-1 truncate text-[20px] font-light text-white/90 transition-colors group-hover:text-accent">
+                  {c.value}
+                </div>
+              </a>
+            );
+          })}
         </div>
-        <div className="mt-auto text-[52px] font-light leading-none tracking-[-0.03em] text-accent">
+        <div className="mt-auto text-[46px] font-light leading-none tracking-[-0.03em] text-accent">
           {data.closingText}
         </div>
       </div>
@@ -705,22 +891,22 @@ function Bio({ data }: { data: BioSectionData }) {
 
 /* ---------- section router & nav ---------- */
 
-function renderSection(section: DeckSection) {
+function renderSection(section: DeckSection, bgColor: string) {
   switch (section._type) {
     case "coverSection":
-      return <Cover data={section} />;
+      return <Cover data={section} bgColor={bgColor} />;
     case "summarySection":
       return <Summary data={section} />;
     case "conceptSection":
       return <Concept data={section} />;
     case "journeySection":
-      return <Journey data={section} />;
+      return <Journey data={section} bgColor={bgColor} />;
     case "previsSection":
-      return <Previs data={section} />;
+      return <Previs data={section} bgColor={bgColor} />;
     case "previsDetailSection":
       return <PrevisDetail data={section} />;
     case "spatialSection":
-      return <Spatial data={section} />;
+      return <Spatial data={section} bgColor={bgColor} />;
     case "technicalSection":
       return <Technical data={section} />;
     case "budgetSection":
@@ -732,9 +918,12 @@ function renderSection(section: DeckSection) {
   }
 }
 
-function Nav({ labels }: { labels: string[] }) {
+function Nav({ labels, bgColor }: { labels: string[]; bgColor: string }) {
   return (
-    <nav className="no-print fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-1 rounded-full border border-white/15 bg-[#0B0C0E]/80 px-2 py-2 backdrop-blur-md">
+    <nav
+      className="no-print fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-1 rounded-full border border-white/15 px-2 py-2 backdrop-blur-md"
+      style={{ backgroundColor: hexToRgba(bgColor, 0.85) }}
+    >
       <div className="flex items-center gap-0.5 px-1">
         {labels.map((s, i) => (
           <a
@@ -749,7 +938,8 @@ function Nav({ labels }: { labels: string[] }) {
       </div>
       <button
         onClick={() => window.print()}
-        className="ml-1 cursor-pointer rounded-full bg-accent px-4 py-1.5 font-mono text-[11px] uppercase tracking-widest text-[#0B0C0E] transition hover:brightness-110 active:scale-[0.98]"
+        className="ml-1 cursor-pointer rounded-full bg-accent px-4 py-1.5 font-mono text-[11px] uppercase tracking-widest transition hover:brightness-110"
+        style={{ color: bgColor }}
       >
         Download / Print PDF
       </button>
@@ -758,7 +948,8 @@ function Nav({ labels }: { labels: string[] }) {
 }
 
 export default function App() {
-  const deck = usePitchDeck();
+  const { deck, isReady } = usePitchDeck();
+  const bgColor = useMemo(() => normalizeHex(deck.backgroundColor, "#060709"), [deck.backgroundColor]);
 
   useEffect(() => {
     const fit = () =>
@@ -769,8 +960,15 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty("--bg", bgColor);
+    root.style.setProperty("--bg-slot", liftHex(bgColor, 0.025));
+    root.style.setProperty("--bg-elevated", liftHex(bgColor, 0.035));
+  }, [bgColor]);
+
+  useEffect(() => {
     if (deck.title) {
-      document.title = `${deck.title} — Installation Pitch Deck`;
+      document.title = `${deck.title} — Pitch Deck`;
     }
   }, [deck.title]);
 
@@ -816,6 +1014,7 @@ export default function App() {
 
   return (
     <>
+      <VaultLoader title={deck.title} isReady={isReady} bgColor={bgColor} />
       <AmbientNoiseGrid />
       <main className="relative z-10">
         {allSlides.map((section, idx) => {
@@ -833,11 +1032,11 @@ export default function App() {
               noLabel={section._type === "previsDetailSection"}
               noLine={section._type === "previsSection"}
             >
-              {renderSection(section)}
+              {renderSection(section, bgColor)}
             </Slide>
           );
         })}
-        <Nav labels={labels} />
+        <Nav labels={labels} bgColor={bgColor} />
       </main>
     </>
   );

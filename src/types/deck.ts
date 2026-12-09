@@ -120,6 +120,12 @@ export interface BudgetSectionData {
   items: { item: string; scope: string; amount: number }[];
 }
 
+export interface ContactItem {
+  label: string;
+  value: string;
+  url?: string;
+}
+
 export interface BioSectionData {
   _type: "bioSection";
   _key: string;
@@ -136,7 +142,7 @@ export interface BioSectionData {
     image?: SanityImageAsset;
   }[];
   contactTag: string;
-  contacts: { label: string; value: string }[];
+  contacts: ContactItem[];
   closingText: string;
 }
 
@@ -155,6 +161,7 @@ export type DeckSection = CoverSectionData | ModularSection | BioSectionData;
 export interface PitchDeckDocument {
   title: string;
   slug?: { current?: string };
+  backgroundColor?: string;
   footerLeft: string;
   footerRight: string;
   noIndex?: boolean;
@@ -185,6 +192,6 @@ export interface PitchDeckDocument {
     image?: SanityImageAsset;
   }[];
   contactTag: string;
-  contacts: { label: string; value: string }[];
+  contacts: ContactItem[];
   closingText: string;
 }

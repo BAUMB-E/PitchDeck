@@ -16,9 +16,13 @@ function getSlugFromUrl(): string | null {
 
 export function usePitchDeck() {
   const [deck, setDeck] = useState<PitchDeckDocument>(fallbackDeck);
+  const [isReady, setIsReady] = useState<boolean>(!isSanityConfigured);
 
   useEffect(() => {
-    if (!isSanityConfigured || !sanityClient) return;
+    if (!isSanityConfigured || !sanityClient) {
+      setIsReady(true);
+      return;
+    }
 
     let cancelled = false;
     const slug = getSlugFromUrl();
@@ -39,6 +43,9 @@ export function usePitchDeck() {
       })
       .catch((err) => {
         console.warn("[Sanity] Falling back to local deck data:", err);
+      })
+      .finally(() => {
+        if (!cancelled) setIsReady(true);
       });
 
     return () => {
@@ -46,5 +53,5 @@ export function usePitchDeck() {
     };
   }, []);
 
-  return deck;
+  return { deck, isReady };
 }

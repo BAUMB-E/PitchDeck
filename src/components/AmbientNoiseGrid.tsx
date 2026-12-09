@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 
 /* Sparse topographic isoline field driven by evolving 2D Perlin noise.
+   Subdivided grid (STEP = 14px) for smooth contours.
    Hidden in @media print and paused when tab is inactive or reduced-motion is set. */
 
 const PERM = new Uint8Array(512);
@@ -49,7 +50,6 @@ function perlin2D(x: number, y: number, t: number): number {
 }
 
 // Marching-squares edge pairs for each 4-bit corner mask (TL, TR, BR, BL)
-// Edges: 0 = top, 1 = right, 2 = bottom, 3 = left
 const SEGMENTS: number[][][] = [
   [],
   [[3, 2]],
@@ -86,8 +86,8 @@ export function AmbientNoiseGrid() {
     let rows = 0;
     let field = new Float32Array(0);
 
-    const STEP = 28; // grid cell size in px (smooth yet lightweight)
-    const SCALE = 0.0026; // large, sparse topographic contours
+    const STEP = 14; // Subdivided 1x finer (14px vs 28px) for smooth topographic curves
+    const SCALE = 0.0026;
     const LEVELS = [-0.34, -0.17, 0.0, 0.17, 0.34];
 
     const resize = () => {
@@ -116,7 +116,6 @@ export function AmbientNoiseGrid() {
       const t = timeMs * 0.00022;
       ctx.clearRect(0, 0, width, height);
 
-      // Sample scalar Perlin field
       for (let r = 0; r < rows; r++) {
         const y = r * STEP * SCALE;
         const rowOffset = r * cols;
@@ -127,13 +126,14 @@ export function AmbientNoiseGrid() {
 
       ctx.lineWidth = 1;
       ctx.lineCap = "round";
+      ctx.lineJoin = "round";
 
       for (let li = 0; li < LEVELS.length; li++) {
         const level = LEVELS[li];
         const isIndexContour = level === 0.0;
         ctx.strokeStyle = isIndexContour
-          ? "rgba(184, 169, 232, 0.13)"
-          : "rgba(218, 222, 235, 0.075)";
+          ? "rgba(184, 169, 232, 0.115)"
+          : "rgba(218, 222, 235, 0.062)";
 
         ctx.beginPath();
 

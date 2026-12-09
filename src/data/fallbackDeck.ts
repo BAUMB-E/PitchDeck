@@ -3,6 +3,7 @@ import type { PitchDeckDocument } from "../types/deck";
 export const fallbackDeck: PitchDeckDocument = {
   title: "HALCYON FIELD",
   slug: { current: "halcyon-field" },
+  backgroundColor: "#060709",
   footerLeft: "HALCYON FIELD — Open Call Proposal",
   footerRight: "Rev. 2026.1 · Confidential",
   noIndex: true,

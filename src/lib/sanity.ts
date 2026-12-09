@@ -25,6 +25,7 @@ export function urlFor(source?: SanityImageAsset, width = 2400): string | undefi
 const DECK_PROJECTION = `{
   title,
   slug,
+  backgroundColor,
   footerLeft,
   footerRight,
   noIndex,
