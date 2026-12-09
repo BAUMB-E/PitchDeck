@@ -155,7 +155,7 @@ async function copyTextToClipboard(text: string): Promise<boolean> {
 
 function Mono({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <span className={`font-mono text-[12px] md:text-[15px] tracking-[0.14em] uppercase ${className}`}>
+    <span className={`deck-mono font-mono text-[15px] tracking-[0.14em] uppercase ${className}`}>
       {children}
     </span>
   );
@@ -200,16 +200,16 @@ function Slide({
     <section id={slideId(n)} className="slide-wrap">
       <div className="slide flex flex-col">
         {n > 1 && !noLabel && (
-          <Mono className="block px-5 pt-8 pb-2 text-[14px] text-accent md:absolute md:left-[72px] md:top-[30px] md:z-10 md:p-0 md:text-[20px]">
+          <Mono className="slide-index-label absolute left-[72px] top-[30px] z-10 text-[20px] text-accent">
             {pad(n)} // {label}
           </Mono>
         )}
         <div className="relative min-h-0 flex-1">{children}</div>
         {n < total && !noLine && (
-          <div className="no-print absolute inset-x-5 bottom-0 h-px bg-line md:inset-x-[72px]" />
+          <div className="slide-divider no-print absolute inset-x-[72px] bottom-0 h-px bg-line" />
         )}
         {footer && (
-          <footer className="flex shrink-0 flex-col items-center justify-between gap-1.5 border-t border-line px-5 py-5 text-center md:h-[60px] md:flex-row md:border-t-0 md:px-[72px] md:py-0 md:text-left">
+          <footer className="slide-footer flex h-[60px] shrink-0 items-center justify-between px-[72px]">
             <Mono className="text-white/35">{footerLeft}</Mono>
             <Mono className="text-white/35">{footerRight}</Mono>
           </footer>
@@ -240,9 +240,9 @@ function Media({
       <Cross className="left-2 top-2" />
       <Cross className="bottom-2 right-2" />
       {!src && (
-        <div className="absolute inset-0 flex flex-col items-start justify-end gap-1 p-4 md:p-6">
+        <div className="absolute inset-0 flex flex-col items-start justify-end gap-1 p-6">
           <Mono className="text-accent">{label}</Mono>
-          <Mono className="text-[11px] md:text-[13px] text-white/45">{spec}</Mono>
+          <Mono className="text-[13px] text-white/45">{spec}</Mono>
         </div>
       )}
     </div>
@@ -251,26 +251,18 @@ function Media({
 
 function Tag({ children }: { children: ReactNode }) {
   return (
-    <div className="mb-4 flex items-center gap-3 md:mb-5 md:gap-4">
-      <span className="h-px w-8 bg-accent md:w-10" />
+    <div className="mb-5 flex items-center gap-4">
+      <span className="h-px w-10 bg-accent" />
       <Mono className="text-white/55">{children}</Mono>
     </div>
   );
 }
 
-function H({
-  children,
-  size = 76,
-  mobileSize = 34,
-}: {
-  children: ReactNode;
-  size?: number;
-  mobileSize?: number;
-}) {
+function H({ children, size = 76 }: { children: ReactNode; size?: number }) {
   return (
     <h2
-      className="slide-h font-light leading-[1.06] tracking-[-0.03em] md:leading-[1.03]"
-      style={{ "--h-desk": `${size}px`, "--h-mob": `${mobileSize}px` } as CSSProperties}
+      className="deck-heading font-light leading-[1.03] tracking-[-0.03em]"
+      style={{ "--h-size": `${size}px` } as CSSProperties}
     >
       {children}
     </h2>
@@ -284,7 +276,7 @@ function Table({ rows, head }: { rows: string[][]; head?: string[] }) {
         <thead>
           <tr>
             {head.map((h) => (
-              <th key={h} className="border-b border-white/30 py-2.5 pr-4 font-normal md:py-3 md:pr-6">
+              <th key={h} className="border-b border-white/30 py-3 pr-6 font-normal">
                 <Mono className="text-white/50">{h}</Mono>
               </th>
             ))}
@@ -297,10 +289,10 @@ function Table({ rows, head }: { rows: string[][]; head?: string[] }) {
             {r.map((c, j) => (
               <td
                 key={j}
-                className={`py-3 pr-4 align-top md:py-[15px] md:pr-6 ${
+                className={`py-[15px] pr-6 align-top ${
                   j === 0
-                    ? "font-mono text-[12px] uppercase tracking-[0.14em] text-accent md:text-[15px]"
-                    : "text-[16px] text-white/85 md:text-[22px]"
+                    ? "deck-table-key font-mono text-[15px] uppercase tracking-[0.14em] text-accent"
+                    : "deck-table-val text-[22px] text-white/85"
                 }`}
               >
                 {c}
@@ -313,25 +305,11 @@ function Table({ rows, head }: { rows: string[][]; head?: string[] }) {
   );
 }
 
-function QR({
-  size = 144,
-  src,
-  bgColor = "#060709",
-}: {
-  size?: number;
-  src?: string;
-  bgColor?: string;
-}) {
+function QR({ size = 144, src, bgColor = "#060709" }: { size?: number; src?: string; bgColor?: string }) {
   if (src) {
     return (
-      <div className="bg-paper p-2.5 md:p-3">
-        <img
-          src={src}
-          alt="QR Code"
-          width={size}
-          height={size}
-          className="block h-[108px] w-[108px] object-contain md:h-[140px] md:w-[140px]"
-        />
+      <div className="deck-qr bg-paper p-3">
+        <img src={src} alt="QR Code" width={size} height={size} className="block object-contain" />
       </div>
     );
   }
@@ -355,15 +333,8 @@ function QR({
       if (on) cells.push(<rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" />);
     }
   return (
-    <div className="bg-paper p-2.5 md:p-3">
-      <svg
-        width={size}
-        height={size}
-        viewBox={`0 0 ${N} ${N}`}
-        fill={bgColor}
-        shapeRendering="crispEdges"
-        className="h-[108px] w-[108px] md:h-[140px] md:w-[140px]"
-      >
+    <div className="deck-qr bg-paper p-3">
+      <svg width={size} height={size} viewBox={`0 0 ${N} ${N}`} fill={bgColor} shapeRendering="crispEdges">
         {cells}
       </svg>
     </div>
@@ -374,7 +345,7 @@ function QR({
 
 function Cover({ data, bgColor }: { data: CoverSectionData; bgColor: string }) {
   return (
-    <div className="relative flex min-h-[100svh] flex-col justify-between px-5 pb-10 pt-6 md:block md:h-full md:min-h-0 md:p-0">
+    <div className="cover-root relative h-full w-full">
       <Media
         label="MEDIA SLOT 01 — HERO PREVIS (FULL BLEED)"
         spec="3840 × 2160 · 16:9 · JPG/PNG"
@@ -385,38 +356,32 @@ function Cover({ data, bgColor }: { data: CoverSectionData; bgColor: string }) {
       <div
         className="absolute inset-0"
         style={{
-          background: `linear-gradient(to top, ${bgColor} 0%, ${hexToRgba(bgColor, 0.68)} 55%, ${hexToRgba(bgColor, 0.25)} 100%)`,
+          background: `linear-gradient(to top, ${bgColor} 0%, ${hexToRgba(bgColor, 0.65)} 50%, transparent 100%)`,
         }}
       />
-
-      {/* Top Metadata Bar */}
-      <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 md:absolute md:inset-x-[72px] md:top-[40px]">
-        <Mono className="text-white/75">{data.artistName}</Mono>
-        <Mono className="text-white/75">{data.proposalTag}</Mono>
+      <div className="cover-topbar absolute inset-x-[72px] top-[40px] z-10 flex items-center justify-between">
+        <Mono className="text-white/70">{data.artistName}</Mono>
+        <Mono className="text-white/70">{data.proposalTag}</Mono>
       </div>
-
-      {/* Main Title Block */}
-      <div className="relative z-10 my-auto py-12 md:absolute md:inset-x-[72px] md:top-1/2 md:my-0 md:-translate-y-1/2 md:py-0">
-        <div className="mb-5 flex flex-wrap gap-2 md:mb-8 md:gap-4">
+      <div className="cover-hero absolute inset-x-[72px] top-1/2 z-10 -translate-y-1/2">
+        <div className="cover-badges mb-8 flex gap-4">
           {data.badges?.map((t) => (
             <span
               key={t}
-              className="tactile border border-white/30 px-3 py-1.5 backdrop-blur-sm md:px-4 md:py-2"
+              className="cover-badge tactile border border-white/30 px-4 py-2 backdrop-blur-sm"
             >
               <Mono className="text-white/80">{t}</Mono>
             </span>
           ))}
         </div>
-        <h1 className="break-words text-[52px] font-light leading-[0.94] tracking-[-0.04em] sm:text-[76px] md:text-[210px] md:leading-[0.9] md:tracking-[-0.05em]">
+        <h1 className="cover-title text-[210px] font-light leading-[0.9] tracking-[-0.05em]">
           {data.title}
         </h1>
-        <p className="mt-5 max-w-[980px] text-[18px] font-light leading-snug text-white/85 sm:text-[22px] md:mt-9 md:text-[32px]">
+        <p className="cover-logline mt-9 max-w-[980px] text-[32px] font-light leading-snug text-white/85">
           {data.logline}
         </p>
       </div>
-
-      {/* Corner Index & Coordinates */}
-      <div className="relative z-10 text-left md:absolute md:bottom-[72px] md:right-[72px] md:text-right">
+      <div className="cover-meta absolute bottom-[72px] right-[72px] z-10 text-right">
         <Mono className="block text-accent">{data.coverIndexLabel}</Mono>
         <Mono className="block text-white/50">{data.coordinates}</Mono>
       </div>
@@ -426,28 +391,26 @@ function Cover({ data, bgColor }: { data: CoverSectionData; bgColor: string }) {
 
 function Summary({ data }: { data: SummarySectionData }) {
   return (
-    <div className="flex flex-col gap-10 px-5 pb-12 pt-4 md:grid md:h-full md:grid-cols-12 md:gap-0 md:px-[72px] md:pb-[56px] md:pt-[96px]">
-      <div className="flex flex-col md:col-span-5 md:pr-[64px]">
+    <div className="deck-12-grid grid h-full grid-cols-12 gap-0 px-[72px] pb-[56px] pt-[96px]">
+      <div className="col-span-5 flex flex-col pr-[64px]">
         <Tag>{data.overviewTag}</Tag>
-        <H size={64} mobileSize={32}>
-          {data.headline}
-        </H>
-        <p className="mt-5 text-[16px] font-light leading-[1.58] text-white/75 md:mt-8 md:text-[23px] md:leading-[1.52]">
+        <H size={64}>{data.headline}</H>
+        <p className="deck-body-text mt-8 text-[23px] font-light leading-[1.52] text-white/75">
           {data.overviewBody}
         </p>
       </div>
-      <div className="flex flex-col md:col-span-7">
+      <div className="col-span-7 flex flex-col">
         <Tag>{data.specsTag}</Tag>
-        <div className="grid flex-1 grid-cols-1 border-l border-t border-line sm:grid-cols-2">
+        <div className="deck-specs-grid grid flex-1 grid-cols-2 border-l border-t border-line">
           {data.specs?.map((s, i) => (
             <div
               key={`${s.label}-${i}`}
-              className="tactile flex flex-col justify-between gap-3 border-b border-r border-line p-5 md:gap-0 md:p-7"
+              className="deck-spec-cell tactile flex flex-col justify-between border-b border-r border-line p-7"
             >
               <Mono className="text-white/45">
                 {pad(i + 1)} · {s.label}
               </Mono>
-              <div className="text-[24px] font-light leading-tight tracking-[-0.02em] md:text-[38px]">
+              <div className="deck-spec-value text-[38px] font-light leading-tight tracking-[-0.02em]">
                 {s.value}
               </div>
             </div>
@@ -460,24 +423,22 @@ function Summary({ data }: { data: SummarySectionData }) {
 
 function Concept({ data }: { data: ConceptSectionData }) {
   return (
-    <div className="flex flex-col gap-10 px-5 pb-12 pt-4 md:grid md:h-full md:grid-cols-12 md:px-[72px] md:pb-[56px] md:pt-[96px]">
-      <div className="flex flex-col justify-between gap-6 md:col-span-6 md:gap-0 md:pr-[72px]">
+    <div className="deck-12-grid grid h-full grid-cols-12 px-[72px] pb-[56px] pt-[96px]">
+      <div className="col-span-6 flex flex-col justify-between pr-[72px]">
         <div>
-          <H size={76} mobileSize={36}>
-            {data.headline}
-          </H>
+          <H size={76}>{data.headline}</H>
         </div>
-        <div className="border-t border-line pt-4 md:pt-6">
+        <div className="mt-6 border-t border-line pt-6">
           <Mono className="text-white/50">{data.statementAttribution}</Mono>
         </div>
       </div>
-      <div className="flex flex-col gap-8 border-t border-line pt-8 md:col-span-6 md:grid md:grid-cols-2 md:gap-x-12 md:border-l md:border-t-0 md:pl-[56px] md:pt-0">
+      <div className="deck-split-col deck-concept-inner col-span-6 grid grid-cols-2 gap-x-12 border-l border-line pl-[56px]">
         <div>
           <Tag>{data.statementTag}</Tag>
           {data.statementParagraphs?.map((p, i) => (
             <p
               key={i}
-              className={`${i > 0 ? "mt-5 md:mt-6" : ""} text-[16px] font-light leading-[1.6] text-white/75 md:text-[21px] md:leading-[1.55]`}
+              className={`deck-body-text ${i > 0 ? "mt-6" : ""} text-[21px] font-light leading-[1.55] text-white/75`}
             >
               {p}
             </p>
@@ -486,13 +447,11 @@ function Concept({ data }: { data: ConceptSectionData }) {
         <div>
           <Tag>{data.frameworkTag}</Tag>
           {data.frameworkItems?.map((item, i) => (
-            <div key={`${item.code}-${i}`} className="tactile border-t border-line px-2 py-4 md:px-3">
+            <div key={`${item.code}-${i}`} className="tactile border-t border-line px-3 py-4">
               <Mono className="text-accent">
                 {item.code} // {item.title}
               </Mono>
-              <p className="mt-1.5 text-[16px] font-light text-white/80 md:mt-2 md:text-[20px]">
-                {item.description}
-              </p>
+              <p className="mt-2 text-[20px] font-light text-white/80">{item.description}</p>
             </div>
           ))}
         </div>
@@ -503,24 +462,22 @@ function Concept({ data }: { data: ConceptSectionData }) {
 
 function Journey({ data, bgColor }: { data: JourneySectionData; bgColor: string }) {
   return (
-    <div className="flex flex-col px-5 pb-12 pt-4 md:h-full md:px-[72px] md:pb-[56px] md:pt-[96px]">
-      <div className="mb-6 flex flex-col gap-2 md:mb-8 md:flex-row md:items-end md:justify-between">
+    <div className="deck-journey flex h-full flex-col px-[72px] pb-[56px] pt-[96px]">
+      <div className="deck-journey-head mb-8 flex items-end justify-between">
         <div>
           <Tag>{data.tag}</Tag>
-          <H size={64} mobileSize={32}>
-            {data.headline}
-          </H>
+          <H size={64}>{data.headline}</H>
         </div>
         <Mono className="text-white/45">{data.dwellNote}</Mono>
       </div>
-      <div className="relative grid grid-cols-1 border-l border-t border-line sm:grid-cols-2 md:flex-1 md:grid-cols-4">
+      <div className="deck-journey-grid relative grid flex-1 grid-cols-4 border-l border-t border-line">
         {data.steps?.map((step, i) => (
           <div
             key={`${step.title}-${i}`}
-            className="tactile relative flex flex-col border-b border-r border-line p-5 md:p-7"
+            className="deck-journey-card tactile relative flex flex-col border-b border-r border-line p-7"
           >
             <div className="flex items-center justify-between">
-              <span className="font-mono text-[44px] font-light leading-none text-accent md:text-[64px]">
+              <span className="deck-journey-num font-mono text-[64px] font-light leading-none text-accent">
                 {pad(i + 1)}
               </span>
               <Mono className="text-white/45">T+{step.timestamp}</Mono>
@@ -530,17 +487,17 @@ function Journey({ data, bgColor }: { data: JourneySectionData; bgColor: string 
               spec="800 × 600 · 4:3"
               src={urlFor(step.image, 1200)}
               interactive={false}
-              className="my-4 h-[180px] w-full md:my-6 md:h-[220px]"
+              className="deck-journey-media my-6 h-[220px] w-full"
             />
-            <div className="text-[24px] font-light tracking-[-0.02em] md:text-[32px]">
+            <div className="deck-journey-title text-[32px] font-light tracking-[-0.02em]">
               {step.title}
             </div>
-            <p className="mt-2 text-[16px] font-light leading-[1.55] text-white/70 md:mt-2.5 md:text-[19px] md:leading-[1.5]">
+            <p className="deck-body-text mt-2.5 text-[19px] font-light leading-[1.5] text-white/70">
               {step.description}
             </p>
             {i < data.steps.length - 1 && (
               <span
-                className="absolute -right-[14px] top-[52px] z-10 hidden px-0.5 font-mono text-[22px] text-accent md:inline"
+                className="deck-journey-arrow absolute -right-[14px] top-[52px] z-10 px-0.5 font-mono text-[22px] text-accent"
                 style={{ backgroundColor: bgColor }}
               >
                 →
@@ -556,29 +513,29 @@ function Journey({ data, bgColor }: { data: JourneySectionData; bgColor: string 
 function Previs({ data, bgColor }: { data: PrevisSectionData; bgColor: string }) {
   const displayUrl = (data.videoUrl || "").replace(/^https?:\/\//, "");
   return (
-    <div className="flex flex-col gap-4 px-5 pb-12 pt-4 md:grid md:h-full md:grid-cols-12 md:grid-rows-6 md:gap-5 md:px-[72px] md:pb-[52px] md:pt-[92px]">
+    <div className="deck-12-grid grid h-full grid-cols-12 grid-rows-6 gap-5 px-[72px] pb-[52px] pt-[92px]">
       <Media
         label="MEDIA SLOT 03.1 — HERO RENDER"
         spec="2880 × 1620 · Wide room view"
         src={urlFor(data.heroRender, 2400)}
-        className="aspect-video w-full md:col-span-7 md:row-span-6 md:aspect-auto"
+        className="deck-previs-media col-span-7 row-span-6"
       />
       <Media
         label="MEDIA SLOT 03.2 — LIGHTING DETAIL"
         spec="1600 × 900 · Light plane close-up"
         src={urlFor(data.lightingDetail, 1600)}
-        className="aspect-video w-full md:col-span-5 md:row-span-2 md:aspect-auto"
+        className="deck-previs-media col-span-5 row-span-2"
       />
       <Media
         label="MEDIA SLOT 03.3 — SPEAKER / MATERIAL DETAIL"
         spec="1600 × 900 · Hardware detail"
         src={urlFor(data.materialDetail, 1600)}
-        className="aspect-video w-full md:col-span-5 md:row-span-2 md:aspect-auto"
+        className="deck-previs-media col-span-5 row-span-2"
       />
-      <div className="tactile flex flex-col items-start justify-between gap-5 border border-accent/50 bg-accent/[0.06] p-5 sm:flex-row sm:items-center md:col-span-5 md:row-span-2 md:gap-6 md:p-6">
-        <div className="min-w-0 flex-1">
+      <div className="deck-video-box tactile col-span-5 row-span-2 flex items-center justify-between gap-6 border border-accent/50 bg-accent/[0.06] p-6">
+        <div className="min-w-0">
           <Mono className="text-accent">{data.videoTag}</Mono>
-          <div className="mt-2 text-[22px] font-light leading-tight md:mt-2.5 md:text-[29px]">
+          <div className="deck-video-title mt-2.5 text-[29px] font-light leading-tight">
             {data.videoTitle}
           </div>
           {data.videoUrl && (
@@ -586,20 +543,18 @@ function Previs({ data, bgColor }: { data: PrevisSectionData; bgColor: string })
               href={data.videoUrl}
               target="_blank"
               rel="noreferrer"
-              className="mt-2 block truncate font-mono text-[14px] text-accent underline underline-offset-4 md:mt-2.5 md:text-[17px]"
+              className="deck-video-url mt-2.5 block truncate font-mono text-[17px] text-accent underline underline-offset-4"
             >
               {displayUrl}
             </a>
           )}
           {data.videoPassword && (
-            <Mono className="mt-1.5 block text-[11px] text-white/40 md:text-[12px]">
-              {data.videoPassword}
-            </Mono>
+            <Mono className="mt-1.5 block text-[12px] text-white/40">{data.videoPassword}</Mono>
           )}
         </div>
         <div className="shrink-0 text-center">
           <QR size={140} src={urlFor(data.qrImage, 400)} bgColor={bgColor} />
-          <Mono className="mt-1.5 block text-[10px] text-white/50 md:text-[11px]">
+          <Mono className="mt-1.5 block text-[11px] text-white/50">
             {data.qrImage ? "Scan QR" : "Scan · placeholder QR"}
           </Mono>
         </div>
@@ -610,12 +565,12 @@ function Previs({ data, bgColor }: { data: PrevisSectionData; bgColor: string })
 
 function PrevisDetail({ data }: { data: PrevisDetailSectionData }) {
   return (
-    <div className="flex flex-col gap-4 px-5 pb-12 pt-8 md:grid md:h-full md:grid-cols-12 md:grid-rows-2 md:gap-5 md:px-[72px] md:pb-[56px] md:pt-[76px]">
+    <div className="deck-12-grid grid h-full grid-cols-12 grid-rows-2 gap-5 px-[72px] pb-[56px] pt-[76px]">
       <Media
         label="MEDIA SLOT 03.4 — INSTALLATION OVERVIEW"
         spec="2880 × 1620 · Elevated room view"
         src={urlFor(data.overviewImage, 2400)}
-        className="aspect-video w-full md:col-span-6 md:col-start-7 md:row-span-2 md:row-start-1 md:aspect-auto"
+        className="deck-previs-media col-span-6 col-start-7 row-span-2 row-start-1"
       />
       {data.detailImages?.map((item, i) => (
         <Media
@@ -623,7 +578,7 @@ function PrevisDetail({ data }: { data: PrevisDetailSectionData }) {
           label={`MEDIA SLOT ${item.label}`}
           spec={item.spec}
           src={urlFor(item.image, 1200)}
-          className="aspect-video w-full md:col-span-3 md:aspect-auto"
+          className="deck-previs-media col-span-3"
         />
       ))}
     </div>
@@ -691,23 +646,17 @@ function FloorPlanSvg({ bgColor }: { bgColor: string }) {
 function Spatial({ data, bgColor }: { data: SpatialSectionData; bgColor: string }) {
   const floorPlanUrl = urlFor(data.floorPlanImage, 2000);
   return (
-    <div className="flex flex-col gap-8 px-5 pb-12 pt-4 md:grid md:h-full md:grid-cols-12 md:gap-0 md:px-[72px] md:pb-[52px] md:pt-[92px]">
-      <div className="flex flex-col gap-4 md:col-span-8 md:gap-5 md:pr-10">
-        <div className="slot tactile relative aspect-[800/520] w-full overflow-hidden border border-line md:aspect-auto md:flex-[1.6]">
+    <div className="deck-12-grid grid h-full grid-cols-12 gap-0 px-[72px] pb-[52px] pt-[92px]">
+      <div className="col-span-8 flex flex-col gap-5 pr-10">
+        <div className="deck-floorplan slot tactile relative flex-[1.6] overflow-hidden border border-line">
           {floorPlanUrl ? (
-            <img
-              src={floorPlanUrl}
-              alt="Floor plan"
-              className="absolute inset-0 h-full w-full object-contain"
-            />
+            <img src={floorPlanUrl} alt="Floor plan" className="absolute inset-0 h-full w-full object-contain" />
           ) : (
             <>
               <FloorPlanSvg bgColor={bgColor} />
-              <div className="absolute left-3.5 top-3.5 flex flex-col gap-0.5 md:left-5 md:top-5 md:gap-1">
+              <div className="absolute left-5 top-5 flex flex-col gap-1">
                 <Mono className="text-accent">DIAGRAM SLOT 04.1 — TOP-DOWN FLOOR PLAN</Mono>
-                <Mono className="text-[10px] text-white/45 md:text-[13px]">
-                  Scale 1:50 · SVG / PNG · replace artwork
-                </Mono>
+                <Mono className="text-[13px] text-white/45">Scale 1:50 · SVG / PNG · replace artwork</Mono>
               </div>
             </>
           )}
@@ -716,13 +665,13 @@ function Spatial({ data, bgColor }: { data: SpatialSectionData; bgColor: string 
           label="DIAGRAM SLOT 04.2 — ELEVATION / SECTION"
           spec="Scale 1:50 · 2400 × 560 · Side elevation"
           src={urlFor(data.elevationImage, 2000)}
-          className="aspect-[24/7] w-full md:aspect-auto md:flex-1"
+          className="deck-elevation flex-1"
         />
       </div>
-      <aside className="flex flex-col border-t border-line pt-8 md:col-span-4 md:border-l md:border-t-0 md:pl-10 md:pt-0">
+      <aside className="deck-split-col col-span-4 flex flex-col border-l border-line pl-10">
         <Tag>{data.requirementsTag}</Tag>
         <Table rows={data.requirements?.map((r) => [r.label, r.value]) || []} />
-        <p className="mt-6 text-[15px] font-light leading-snug text-white/55 md:mt-auto md:text-[17px]">
+        <p className="mt-6 text-[17px] font-light leading-snug text-white/55 md:mt-auto">
           {data.footnote}
         </p>
       </aside>
@@ -733,60 +682,53 @@ function Spatial({ data, bgColor }: { data: SpatialSectionData; bgColor: string 
 function FlowNode({ title, sub, accent }: { title: string; sub: string; accent?: boolean }) {
   return (
     <div
-      className={`tactile flex-1 border p-4 md:p-5 ${accent ? "border-accent bg-accent/[0.07]" : "border-white/25"}`}
+      className={`tactile flex-1 border p-5 ${accent ? "border-accent bg-accent/[0.07]" : "border-white/25"}`}
     >
       <Mono className={accent ? "text-accent" : "text-white/50"}>{title}</Mono>
-      <div className="mt-1.5 text-[16px] font-light text-white/85 md:mt-2 md:text-[19px]">
-        {sub}
-      </div>
+      <div className="mt-2 text-[19px] font-light text-white/85">{sub}</div>
     </div>
   );
 }
 
 const Arrow = () => (
-  <>
-    <span className="py-1 text-center font-mono text-[18px] text-accent sm:hidden">↓</span>
-    <span className="hidden items-center px-2 font-mono text-[22px] text-accent sm:flex">→</span>
-  </>
+  <span className="deck-flow-arrow px-2 font-mono text-[22px] text-accent">→</span>
 );
 
 function Technical({ data }: { data: TechnicalSectionData }) {
   const signalUrl = urlFor(data.signalFlowImage, 1600);
   return (
-    <div className="flex flex-col gap-8 px-5 pb-12 pt-4 md:grid md:h-full md:grid-cols-12 md:px-[72px] md:pb-[52px] md:pt-[92px]">
-      <div className="md:col-span-7 md:pr-12">
+    <div className="deck-12-grid grid h-full grid-cols-12 px-[72px] pb-[52px] pt-[92px]">
+      <div className="col-span-7 pr-12">
         <Tag>{data.hardwareTag}</Tag>
         <Table
           head={["System", "Specification"]}
           rows={data.hardwareRows?.map((r) => [r.system, r.specification]) || []}
         />
       </div>
-      <div className="flex flex-col border-t border-line pt-8 md:col-span-5 md:border-l md:border-t-0 md:pl-12 md:pt-0">
+      <div className="deck-split-col col-span-5 flex flex-col border-l border-line pl-12">
         <Tag>{data.signalFlowTag}</Tag>
-        <div className="slot tactile relative flex flex-1 flex-col justify-center gap-4 overflow-hidden border border-line p-5 md:gap-6 md:p-8">
+        <div className="deck-flow-box slot tactile relative flex flex-1 flex-col justify-center gap-6 overflow-hidden border border-line p-8">
           {signalUrl ? (
             <img src={signalUrl} alt="System signal flow" className="h-full w-full object-contain" />
           ) : (
             <>
-              <Mono className="text-[11px] text-white/45 md:absolute md:left-6 md:top-5 md:text-[13px]">
+              <Mono className="deck-flow-slot-label absolute left-6 top-5 text-[13px] text-white/45">
                 DIAGRAM SLOT 05 — SIGNAL FLOW · SVG / PNG
               </Mono>
-              <div className="mt-2 flex flex-col items-stretch sm:flex-row md:mt-6">
+              <div className="deck-flow-row mt-6 flex items-stretch">
                 <FlowNode title="Input" sub="Depth cams" />
                 <Arrow />
                 <FlowNode title="Compute" sub="Tracking + Gen." accent />
               </div>
-              <div className="flex justify-center font-mono text-accent sm:justify-end sm:pr-[84px]">
+              <div className="deck-flow-down flex justify-end pr-[84px] font-mono text-accent">
                 ↓
               </div>
-              <div className="flex flex-col items-stretch sm:flex-row">
+              <div className="deck-flow-row flex items-stretch">
                 <FlowNode title="Output A" sub="Projectors" />
                 <Arrow />
                 <FlowNode title="Output B" sub="Audio I/O 8ch" />
               </div>
-              <Mono className="text-[11px] text-white/40 md:text-[13px]">
-                {data.protocolsNote}
-              </Mono>
+              <Mono className="text-[13px] text-white/40">{data.protocolsNote}</Mono>
             </>
           )}
         </div>
@@ -800,27 +742,25 @@ function Budget({ data }: { data: BudgetSectionData }) {
   const fmt = (n: number) => `${data.currencySymbol || "€"} ${n.toLocaleString("en-US")}`;
 
   return (
-    <div className="flex flex-col gap-8 px-5 pb-12 pt-4 md:grid md:h-full md:grid-cols-12 md:px-[72px] md:pb-[56px] md:pt-[96px]">
-      <div className="flex flex-col justify-between gap-5 md:col-span-4 md:gap-0 md:pr-12">
+    <div className="deck-12-grid grid h-full grid-cols-12 px-[72px] pb-[56px] pt-[96px]">
+      <div className="col-span-4 flex flex-col justify-between pr-12">
         <div>
           <Tag>{data.tag}</Tag>
-          <H size={64} mobileSize={32}>
-            {data.headline}
-          </H>
-          <p className="mt-5 text-[16px] font-light leading-relaxed text-white/70 md:mt-7 md:text-[21px]">
+          <H size={64}>{data.headline}</H>
+          <p className="deck-body-text mt-7 text-[21px] font-light leading-relaxed text-white/70">
             {data.description}
           </p>
         </div>
-        <Mono className="text-white/40">{data.currencyNote}</Mono>
+        <Mono className="mt-5 text-white/40">{data.currencyNote}</Mono>
       </div>
-      <div className="flex flex-col justify-center overflow-x-auto border-t border-line pt-6 md:col-span-8 md:overflow-visible md:border-l md:border-t-0 md:pl-14 md:pt-0">
+      <div className="deck-split-col deck-budget-wrap col-span-8 flex flex-col justify-center border-l border-line pl-14">
         <table className="w-full border-collapse">
           <thead>
             <tr>
               {["Item", "Scope", "Amount", "Share"].map((h, i) => (
                 <th
                   key={h}
-                  className={`border-b border-white/30 py-2.5 pr-3 font-normal md:py-3 md:pr-0 ${i > 1 ? "text-right" : "text-left"}`}
+                  className={`border-b border-white/30 py-3 font-normal ${i > 1 ? "text-right" : "text-left"}`}
                 >
                   <Mono className="text-white/50">{h}</Mono>
                 </th>
@@ -829,35 +769,30 @@ function Budget({ data }: { data: BudgetSectionData }) {
           </thead>
           <tbody>
             {data.items?.map((row, i) => (
-              <tr
-                key={`${row.item}-${i}`}
-                className="border-b border-line transition-colors hover:bg-white/[0.02]"
-              >
-                <td className="py-4 pr-3 text-[18px] font-light md:py-5 md:pr-0 md:text-[28px]">
-                  {row.item}
-                </td>
-                <td className="py-4 pr-3 text-[14px] font-light text-white/55 md:py-5 md:pr-0 md:text-[20px]">
+              <tr key={`${row.item}-${i}`} className="border-b border-line transition-colors hover:bg-white/[0.02]">
+                <td className="deck-budget-item py-5 text-[28px] font-light">{row.item}</td>
+                <td className="deck-budget-scope py-5 text-[20px] font-light text-white/55">
                   {row.scope}
                 </td>
-                <td className="whitespace-nowrap py-4 text-right font-mono text-[16px] md:py-5 md:text-[24px]">
+                <td className="deck-budget-num py-5 text-right font-mono text-[24px]">
                   {fmt(row.amount)}
                 </td>
-                <td className="py-4 pl-3 text-right font-mono text-[14px] text-white/50 md:py-5 md:pl-0 md:text-[19px]">
+                <td className="deck-budget-num py-5 text-right font-mono text-[19px] text-white/50">
                   {total > 0 ? Math.round((row.amount / total) * 100) : 0}%
                 </td>
               </tr>
             ))}
             <tr className="border-t border-accent">
               <td
-                className="pt-5 font-mono text-[14px] uppercase tracking-[0.14em] text-accent md:pt-7 md:text-[17px]"
+                className="pt-7 font-mono text-[17px] uppercase tracking-[0.14em] text-accent"
                 colSpan={2}
               >
                 Total
               </td>
-              <td className="whitespace-nowrap pt-5 text-right font-mono text-[26px] text-accent md:pt-7 md:text-[40px]">
+              <td className="deck-budget-total-val pt-7 text-right font-mono text-[40px] text-accent">
                 {fmt(total)}
               </td>
-              <td className="pt-5 pl-3 text-right font-mono text-[14px] text-white/50 md:pt-7 md:pl-0 md:text-[19px]">
+              <td className="deck-budget-num pt-7 text-right font-mono text-[19px] text-white/50">
                 100%
               </td>
             </tr>
@@ -882,47 +817,47 @@ function Bio({ data }: { data: BioSectionData }) {
   };
 
   return (
-    <div className="flex flex-col gap-8 px-5 pb-10 pt-4 md:grid md:h-full md:grid-cols-12 md:px-[72px] md:pb-[44px] md:pt-[92px]">
-      <div className="flex flex-col md:col-span-4 md:pr-10">
+    <div className="deck-12-grid grid h-full grid-cols-12 px-[72px] pb-[44px] pt-[92px]">
+      <div className="col-span-4 flex flex-col pr-10">
         <Tag>{data.bioTag}</Tag>
         <Media
           label="MEDIA SLOT 06 — PORTRAIT"
           spec="800 × 800 · 1:1"
           src={urlFor(data.portrait, 800)}
-          className="mb-5 h-[160px] w-[160px] md:mb-6 md:h-[220px] md:w-[220px]"
+          className="deck-portrait mb-6 h-[220px] w-[220px]"
         />
-        <div className="text-[30px] font-light leading-none tracking-[-0.02em] md:text-[40px]">
+        <div className="deck-artist-name text-[40px] font-light leading-none tracking-[-0.02em]">
           {data.artistName}
         </div>
-        <p className="mt-4 text-[16px] font-light leading-[1.58] text-white/70 md:text-[20px] md:leading-[1.52]">
+        <p className="deck-body-text mt-4 text-[20px] font-light leading-[1.52] text-white/70">
           {data.bioText}
         </p>
       </div>
-      <div className="flex flex-col border-t border-line pt-8 md:col-span-5 md:border-l md:border-t-0 md:px-10 md:pt-0">
+      <div className="deck-split-col col-span-5 flex flex-col border-l border-line px-10">
         <Tag>{data.worksTag}</Tag>
         <div className="flex flex-1 flex-col gap-4">
           {data.pastWorks?.map((work, i) => (
             <div
               key={`${work.title}-${i}`}
-              className="tactile flex flex-col gap-4 border border-line p-3.5 sm:flex-row md:flex-1 md:gap-5"
+              className="deck-work-card tactile flex flex-1 gap-5 border border-line p-3.5"
             >
               <Media
                 label={`SLOT 07.${i + 1}`}
                 spec="640 × 400"
                 src={urlFor(work.image, 800)}
                 interactive={false}
-                className="aspect-[8/5] w-full shrink-0 sm:w-[170px] md:h-full md:w-auto"
+                className="deck-work-thumb aspect-[8/5] h-full"
               />
               <div className="flex flex-col justify-center">
-                <div className="text-[22px] font-light md:text-[28px]">{work.title}</div>
-                <Mono className="mt-1 text-white/55 md:mt-1.5">{work.venue}</Mono>
+                <div className="deck-work-title text-[28px] font-light">{work.title}</div>
+                <Mono className="mt-1.5 text-white/55">{work.venue}</Mono>
                 <Mono className="mt-1 text-accent">{work.year}</Mono>
               </div>
             </div>
           ))}
         </div>
       </div>
-      <div className="flex flex-col border-t border-line pt-8 md:col-span-3 md:border-l md:border-t-0 md:pl-10 md:pt-0">
+      <div className="deck-split-col col-span-3 flex flex-col border-l border-line pl-10">
         <Tag>{data.contactTag}</Tag>
         <div className="flex flex-col">
           {data.contacts?.map((c, i) => {
@@ -936,7 +871,7 @@ function Bio({ data }: { data: BioSectionData }) {
                   type="button"
                   onClick={() => handleCopy(c.value, i)}
                   title={`Click to copy ${c.label}`}
-                  className="tactile group cursor-pointer border-t border-line px-2 py-3.5 text-left md:px-3"
+                  className="tactile group cursor-pointer border-t border-line px-3 py-3.5 text-left"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <Mono className="text-white/45">{c.label}</Mono>
@@ -944,13 +879,13 @@ function Bio({ data }: { data: BioSectionData }) {
                       className={`text-[11px] transition-opacity ${
                         isCopied
                           ? "text-accent opacity-100"
-                          : "text-accent opacity-75 md:opacity-0 md:group-hover:opacity-100"
+                          : "text-accent opacity-0 group-hover:opacity-100"
                       }`}
                     >
                       {isCopied ? "Copied ✓" : "Copy"}
                     </Mono>
                   </div>
-                  <div className="mt-1 truncate text-[17px] font-light text-white/90 group-hover:text-white md:text-[20px]">
+                  <div className="mt-1 truncate text-[20px] font-light text-white/90 group-hover:text-white">
                     {c.value}
                   </div>
                 </button>
@@ -964,22 +899,22 @@ function Bio({ data }: { data: BioSectionData }) {
                 target="_blank"
                 rel="noopener noreferrer"
                 title={`Open ${c.label}`}
-                className="tactile group block cursor-pointer border-t border-line px-2 py-3.5 text-left md:px-3"
+                className="tactile group block cursor-pointer border-t border-line px-3 py-3.5 text-left"
               >
                 <div className="flex items-center justify-between gap-2">
                   <Mono className="text-white/45">{c.label}</Mono>
-                  <Mono className="text-[12px] text-accent opacity-75 transition-opacity md:opacity-0 md:group-hover:opacity-100">
+                  <Mono className="text-[12px] text-accent opacity-0 transition-opacity group-hover:opacity-100">
                     ↗
                   </Mono>
                 </div>
-                <div className="mt-1 truncate text-[17px] font-light text-white/90 transition-colors group-hover:text-accent md:text-[20px]">
+                <div className="mt-1 truncate text-[20px] font-light text-white/90 transition-colors group-hover:text-accent">
                   {c.value}
                 </div>
               </a>
             );
           })}
         </div>
-        <div className="mt-8 text-[34px] font-light leading-none tracking-[-0.03em] text-accent md:mt-auto md:text-[46px]">
+        <div className="deck-closing mt-auto text-[46px] font-light leading-none tracking-[-0.03em] text-accent">
           {data.closingText}
         </div>
       </div>
@@ -1019,16 +954,16 @@ function renderSection(section: DeckSection, bgColor: string) {
 function Nav({ labels, bgColor }: { labels: string[]; bgColor: string }) {
   return (
     <nav
-      className="no-print fixed bottom-3 left-1/2 z-50 flex max-w-[calc(100vw-20px)] -translate-x-1/2 items-center gap-1 rounded-full border border-white/15 px-1.5 py-1.5 backdrop-blur-md md:bottom-6 md:max-w-none md:px-2 md:py-2"
+      className="deck-nav no-print fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-1 rounded-full border border-white/15 px-2 py-2 backdrop-blur-md"
       style={{ backgroundColor: hexToRgba(bgColor, 0.88) }}
     >
-      <div className="flex items-center gap-0.5 overflow-x-auto px-0.5 md:overflow-visible md:px-1">
+      <div className="deck-nav-links flex items-center gap-0.5 px-1">
         {labels.map((s, i) => (
           <a
             key={`${s}-${i}`}
             href={`#${slideId(i + 1)}`}
             title={s}
-            className="shrink-0 rounded-full px-2 py-1 font-mono text-[10px] tracking-wider text-white/55 transition hover:bg-white/10 hover:text-accent md:px-2.5 md:py-1.5 md:text-[11px] md:tracking-widest"
+            className="deck-nav-pill shrink-0 rounded-full px-2.5 py-1.5 font-mono text-[11px] tracking-widest text-white/50 transition hover:bg-white/10 hover:text-accent"
           >
             {pad(i + 1)}
           </a>
@@ -1036,11 +971,11 @@ function Nav({ labels, bgColor }: { labels: string[]; bgColor: string }) {
       </div>
       <button
         onClick={() => window.print()}
-        className="ml-0.5 shrink-0 cursor-pointer rounded-full bg-accent px-3 py-1 font-mono text-[10px] uppercase tracking-wider transition hover:brightness-110 md:ml-1 md:px-4 md:py-1.5 md:text-[11px] md:tracking-widest"
+        className="deck-nav-pdf ml-1 shrink-0 cursor-pointer rounded-full bg-accent px-4 py-1.5 font-mono text-[11px] uppercase tracking-widest transition hover:brightness-110"
         style={{ color: bgColor }}
       >
-        <span className="md:hidden">PDF</span>
-        <span className="hidden md:inline">Download / Print PDF</span>
+        <span className="deck-pdf-short hidden">PDF</span>
+        <span className="deck-pdf-full">Download / Print PDF</span>
       </button>
     </nav>
   );
@@ -1118,7 +1053,7 @@ export default function App() {
     <>
       <VaultLoader title={deck.title} isReady={isReady} bgColor={bgColor} />
       <AmbientNoiseGrid />
-      <main className="relative z-10 pb-16 md:pb-0">
+      <main className="deck-main relative z-10">
         {allSlides.map((section, idx) => {
           const n = idx + 1;
           const isLast = n === allSlides.length;
