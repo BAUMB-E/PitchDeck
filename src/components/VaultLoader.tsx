@@ -85,13 +85,13 @@ export function VaultLoader({
             backgroundSize: "96px 96px",
           }}
         />
-        <div className="absolute left-8 top-7 flex items-center gap-3 font-mono text-[11px] uppercase tracking-[0.2em] text-white/40">
+        <div className="absolute left-4 top-5 flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.18em] text-white/40 md:left-8 md:top-7 md:gap-3 md:text-[11px] md:tracking-[0.2em]">
           <span className="text-accent">+</span>
-          <span>ARCHIVE // SECURE DOSSIER</span>
+          <span>ARCHIVE // DOSSIER</span>
         </div>
-        <div className="absolute right-8 top-7 font-mono text-[11px] uppercase tracking-[0.2em] text-white/40">
-          <span>16:9 · SYS.2026</span>
-          <span className="ml-3 text-accent">+</span>
+        <div className="absolute right-4 top-5 font-mono text-[9px] uppercase tracking-[0.18em] text-white/40 md:right-8 md:top-7 md:text-[11px] md:tracking-[0.2em]">
+          <span>SYS.2026</span>
+          <span className="ml-2 text-accent md:ml-3">+</span>
         </div>
       </div>
 
@@ -115,13 +115,13 @@ export function VaultLoader({
             backgroundSize: "96px 96px",
           }}
         />
-        <div className="absolute bottom-7 left-8 flex items-center gap-3 font-mono text-[11px] uppercase tracking-[0.2em] text-white/40">
+        <div className="absolute bottom-5 left-4 flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.18em] text-white/40 md:bottom-7 md:left-8 md:gap-3 md:text-[11px] md:tracking-[0.2em]">
           <span className="text-accent">+</span>
-          <span className="max-w-[50vw] truncate">{title}</span>
+          <span className="max-w-[44vw] truncate md:max-w-[50vw]">{title}</span>
         </div>
-        <div className="absolute bottom-7 right-8 font-mono text-[11px] uppercase tracking-[0.2em] text-white/40">
+        <div className="absolute bottom-5 right-4 font-mono text-[9px] uppercase tracking-[0.18em] text-white/40 md:bottom-7 md:right-8 md:text-[11px] md:tracking-[0.2em]">
           <span>{isUnlocked ? "ACCESS GRANTED" : "CALIBRATING"}</span>
-          <span className="ml-3 text-accent">+</span>
+          <span className="ml-2 text-accent md:ml-3">+</span>
         </div>
       </div>
 
@@ -134,8 +134,7 @@ export function VaultLoader({
           transition: "opacity 520ms ease-out, transform 640ms cubic-bezier(0.22, 1, 0.36, 1)",
         }}
       >
-        <div className="relative flex h-[148px] w-[148px] items-center justify-center">
-          {/* Outer static bezel */}
+        <div className="relative flex h-[132px] w-[132px] items-center justify-center md:h-[148px] md:w-[148px]">
           <svg viewBox="0 0 148 148" className="absolute inset-0 h-full w-full" fill="none">
             <circle
               cx="74"
@@ -151,7 +150,6 @@ export function VaultLoader({
             />
           </svg>
 
-          {/* Rotating segmented lock ring */}
           <svg
             viewBox="0 0 148 148"
             className="absolute inset-0 h-full w-full"
@@ -171,7 +169,6 @@ export function VaultLoader({
             />
           </svg>
 
-          {/* Inner counter-rotating dial */}
           <svg
             viewBox="0 0 148 148"
             className="absolute inset-0 h-full w-full"
@@ -191,17 +188,15 @@ export function VaultLoader({
             />
           </svg>
 
-          {/* Core numeric readout */}
           <div
             className="relative z-10 flex flex-col items-center px-3 py-1"
             style={{ backgroundColor: bgColor }}
           >
-            <span className="font-mono text-[18px] font-light tracking-[0.18em] text-accent">
+            <span className="font-mono text-[16px] font-light tracking-[0.18em] text-accent md:text-[18px]">
               {String(progress).padStart(3, "0")}
             </span>
           </div>
 
-          {/* Status readout anchored below without shifting circle center */}
           <div
             className="absolute left-1/2 top-full mt-4 -translate-x-1/2 whitespace-nowrap px-3 py-0.5 font-mono text-[10px] uppercase tracking-[0.26em] text-white/55"
             style={{ backgroundColor: bgColor }}
