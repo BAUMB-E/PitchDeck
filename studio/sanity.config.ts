@@ -4,7 +4,7 @@ import { schemaTypes } from "./schemaTypes";
 
 export default defineConfig({
   name: "default",
-  title: "Installation Pitch Deck",
+  title: "Pitch Deck",
   projectId: "h6rkuwj8",
   dataset: "production",
   plugins: [structureTool()],

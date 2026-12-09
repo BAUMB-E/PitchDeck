@@ -30,6 +30,20 @@ export const pitchDeck = defineType({
       validation: (r) => r.required(),
     }),
     defineField({
+      name: "backgroundColor",
+      title: "Background Color (Hex)",
+      description:
+        "Hex color code for the page canvas, vault loader, and PDF export background (default: #060709). Examples: #060709, #0B0C0E, #101216.",
+      type: "string",
+      group: "cover",
+      initialValue: "#060709",
+      validation: (r) =>
+        r.regex(/^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/, {
+          name: "hex color",
+          invert: false,
+        }).warning("Use a valid 3- or 6-digit hex code starting with # (e.g. #060709)."),
+    }),
+    defineField({
       name: "artistName",
       title: "Cover Header Left (Artist / Studio Name)",
       description: "Appears in the top-left corner of the Cover slide.",
@@ -212,15 +226,22 @@ export const pitchDeck = defineType({
     defineField({
       name: "contacts",
       title: "Contact Details",
-      description: "Add rows for Email, Website, Instagram, Vimeo, Phone, etc.",
+      description:
+        "Email & Phone automatically copy to clipboard when clicked. Web & @handles automatically open as links.",
       type: "array",
       group: "bio",
       of: [
         {
           type: "object",
           fields: [
-            defineField({ name: "label", title: "Channel (e.g. Email, Web, Vimeo)", type: "string" }),
-            defineField({ name: "value", title: "Handle / Address", type: "string" }),
+            defineField({ name: "label", title: "Channel (e.g. Email, Web, Instagram, Vimeo, Phone)", type: "string" }),
+            defineField({ name: "value", title: "Display Text / Handle / Address", type: "string" }),
+            defineField({
+              name: "url",
+              title: "Custom Link URL (Optional)",
+              description: "Leave empty to auto-resolve from Display Text (e.g. '@handle' or 'domain.com').",
+              type: "url",
+            }),
           ],
           preview: {
             select: { title: "label", subtitle: "value" },
